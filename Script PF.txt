@@ -1,0 +1,344 @@
+-----------------------------------------Proyecto final FE-----------------------------------------------------
+---------------------------------------Karla Josefina Oviedo Feliz 2025-1596------------------------------------
+
+
+
+
+
+-------------------R1-----------------
+
+
+Configuré nombre, usuarios y acceso SSH. Asigné IP a g0/1 para conexión con otro router. En g0/0 implementé router-on-a-stick con subinterfaces (VLAN 300, 500 y 999), usando dot1Q, helper address para DHCP y HSRP con prioridad 100. Finalmente agregué una ruta por defecto hacia 192.168.100.2.
+
+enable 
+conf t
+hostname R1 
+
+username 20251596 secret Fe2024
+username opelegrino secret Fe2024
+
+ip domain-name cisco.com
+crypto key generate rsa 
+1024
+line vty 0 4
+login local 
+transport input ssh 
+
+interface g0/1
+ip address 192.168.100.1 255.255.255.252
+no shutdown 
+
+interface g0/0
+no shutdown 
+
+interface g0/0.300
+encapsulation dot1Q 300
+ip address 192.168.30.2 255.255.255.0
+ip helper-address 192.168.100.2
+standby version 2 
+standby 300 ip 192.168.30.1
+standby 300 priority 100
+standby 300 preempt 
+
+
+interface g0/0.500
+encapsulation dot1Q 500
+ip address 192.168.50.2 255.255.255.0
+ip helper-address 192.168.100.2
+standby version 2 
+standby 500 ip 192.168.50.1
+standby 500 priority 100
+standby 500 preempt 
+
+interface g0/0.999
+encapsulation dot1Q 999 native 
+ip address 192.168.99.2 255.255.255.0
+ip helper-address 192.168.100.2
+standby version 2 
+standby 999 ip 192.168.99.1
+standby 999 priority 100
+standby 999 preempt 
+
+ip route 0.0.0.0 0.0.0.0 192.168.100.2
+
+end 
+wr
+
+
+---------------R2-------------------
+
+Configuración básica y SSH. Asigné IPs en g0/1 y enlaces seriales. Configuré DHCP, excluyendo direcciones y creando pools para VLAN 300, 500, 999 y LAN32 con sus gateways. Luego añadí rutas estáticas hacia todas las redes.
+
+enable 
+conf t
+hostname R2
+
+username 20251596 secret Fe2024
+username opelegrino secret Fe2024
+
+ip domain-name cisco.com
+crypto key generate rsa 
+1024
+line vty 0 4
+login local 
+transport input ssh 
+
+
+interface g0/1
+ip address 192.168.100.2 255.255.255.252
+no shutdown 
+
+interface s0/0/0
+ip address 192.168.100.10 255.255.255.252
+no shutdown 
+
+interface s0/0/1
+ip address 192.168.100.6 255.255.255.252
+no shutdown 
+
+ip dhcp excluded-address 192.168.30.1 192.168.30.10
+ip dhcp excluded-address 192.168.50.1 192.168.50.10
+ip dhcp excluded-address 192.168.99.1 192.168.99.10
+ip dhcp excluded-address 192.168.32.1 192.168.32.10
+
+ip dhcp pool VLAN300
+network 192.168.30.0 255.255.255.0
+default-router 192.168.30.1
+
+ip dhcp pool VLAN500
+network 192.168.50.0 255.255.255.0
+default-router 192.168.50.1
+
+ip dhcp pool VLAN999
+network 192.168.99.0 255.255.255.0
+default-router 192.168.99.1
+
+ip dhcp pool LAN32
+network 192.168.32.0 255.255.255.0
+default-router 192.168.32.1
+
+
+ip route 192.168.30.0 255.255.255.0 192.168.100.9
+ip route 192.168.50.0 255.255.255.0 192.168.100.9
+ip route 192.168.99.0 255.255.255.0 192.168.100.9
+ip route 192.168.32.0 255.255.255.0 192.168.100.5
+
+end 
+wr
+
+--------------------------------R3---------------------------------
+
+Configuré seguridad y SSH. En s0/0/0 asigné IP y clock rate. En g0/0 configuré la red 192.168.32.0 como gateway y helper address para DHCP. Añadí ruta por defecto hacia 192.168.100.6.
+
+enable 
+conf t
+hostname R3
+
+username 20251596 secret Fe2024
+username opelegrino secret Fe2024
+
+ip domain-name cisco.com
+crypto key generate rsa 
+1024
+line vty 0 4
+login local 
+transport input ssh 
+
+
+interface s0/0/0
+ip address 192.168.100.5 255.255.255.252
+clock rate 64000
+no shutdown 
+
+
+interface g0/0
+ip address 192.168.32.1 255.255.255.0
+ip helper-address 192.168.100.6
+no shutdown 
+
+ip route 0.0.0.0 0.0.0.0 192.168.100.6
+
+end 
+wr
+
+------------------------------------------R4------------------------------------------
+Configuración básica. En s0/0/0 asigné IP y clock rate. En g0/1 implementé subinterfaces para VLANs con HSRP (prioridad 150, router activo), helper address y ruta por defecto hacia 192.168.100.10.
+
+enable 
+conf t
+hostname R4
+
+username 20251596 secret Fe2024
+username opelegrino secret Fe2024
+
+ip domain-name cisco.com
+crypto key generate rsa 
+1024
+line vty 0 4
+login local 
+transport input ssh 
+
+interface s0/0/0
+ip address 192.168.100.9 255.255.255.252
+clock rate 64000
+no shutdown
+
+interface g0/1 
+no shutdown
+
+
+interface g0/1.300
+encapsulation dot1Q 300
+ip address 192.168.30.3 255.255.255.0
+ip helper-address 192.168.100.10
+standby version 2 
+standby 300 ip 192.168.30.1
+standby 300 priority 150
+standby 300 preempt 
+
+
+interface g0/1.500
+encapsulation dot1Q 500
+ip address 192.168.50.3 255.255.255.0
+ip helper-address 192.168.100.10
+standby version 2 
+standby 500 ip 192.168.50.1
+standby 500 priority 150
+standby 500 preempt 
+
+
+interface g0/1.999
+encapsulation dot1Q 999 native 
+ip address 192.168.99.3 255.255.255.0
+ip helper-address 192.168.100.10
+standby version 2 
+standby 999 ip 192.168.99.1
+standby 999 priority 150
+standby 999 preempt 
+
+ip route 0.0.0.0 0.0.0.0 192.168.100.10
+
+end 
+wr
+
+----------------------------SW1---------------------------
+
+Configuré seguridad y SSH. Creé VLANs 300, 500 y 999. Definí este switch como root primary con Spanning Tree. Configuré EtherChannel (LACP) en fa0/23-24, enlaces troncales y administración en VLAN 999 con gateway.
+
+enable 
+conf t
+hostname SW1
+
+username 20251596 secret Fe2024
+username opelegrino secret Fe2024
+
+ip domain-name cisco.com
+crypto key generate rsa 
+1024
+line vty 0 4
+login local 
+transport input ssh 
+
+vlan 300
+vlan 500
+vlan 999
+
+spanning-tree vlan 300,500,999 root primary 
+
+interface range fa0/23-24
+switchport mode trunk 
+switchport trunk native vlan 999
+channel-group 1 mode active 
+no shutdown 
+
+interface port-channel 1
+switchport mode trunk 
+switchport trunk native vlan 999
+
+interface g0/2
+switchport mode trunk 
+switchport trunk native vlan 999
+
+
+interface vlan 999
+ip address 192.168.99.11 255.255.255.0
+no shutdown 
+
+ip default-gateway 192.168.99.1
+
+end 
+wr
+
+
+----------------------------------SW2--------------------------
+Configuración similar a SW1: VLANs, EtherChannel, troncales y IP de administración en VLAN 999. No es root primary.
+
+enable 
+conf t
+hostname SW2
+
+username 20251596 secret Fe2024
+username opelegrino secret Fe2024
+
+ip domain-name cisco.com
+crypto key generate rsa 
+1024
+line vty 0 4
+login local 
+transport input ssh 
+
+vlan 300
+vlan 500
+vlan 999
+
+interface range fa0/23-24
+switchport mode trunk 
+switchport trunk native vlan 999
+channel-group 1 mode active 
+no shutdown 
+
+interface port-channel 1
+switchport mode trunk 
+switchport trunk native vlan 999
+
+interface g0/2
+switchport mode trunk 
+switchport trunk native vlan 999
+
+
+interface vlan 999
+ip address 192.168.99.12 255.255.255.0
+no shutdown 
+
+ip default-gateway 192.168.99.1
+
+end 
+wr 
+
+------------------------SW3---------------------
+
+Configuración básica. Asigné IP en VLAN 1 (192.168.32.2) para administración y configuré el gateway 192.168.32.1.
+
+enable 
+conf t
+hostname SW3
+
+username 20251596 secret Fe2024
+username opelegrino secret Fe2024
+
+ip domain-name cisco.com
+crypto key generate rsa 
+1024
+line vty 0 4
+login local 
+transport input ssh 
+
+interface vlan 1
+ip address 192.168.32.2 255.255.255.0
+no shutdown 
+
+ip default-gateway 192.168.32.1
+
+end 
+wr
+
